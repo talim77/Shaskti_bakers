@@ -26,7 +26,7 @@ export function HeroSection({
           <div className="relative lg:order-2 lg:col-span-6">
             <div className="relative overflow-hidden rounded-3xl border border-[#EADBC8] bg-[#2C1810] shadow-xl">
               <img
-                src="/images/hero-bakery.jpg"
+                src="images/hero-bakery.jpg"
                 alt="Freshly baked celebration cakes at Shakti Bakers"
                 className="aspect-[16/10] w-full object-cover object-center sm:aspect-[16/10]"
               />

@@ -10,14 +10,14 @@ export const DEFAULT_CATEGORIES = [
 ];
 
 export const CURATED_IMAGES = [
-  { label: 'Chocolate Truffle Cake', url: '/images/cake-chocolate-truffle.jpg' },
-  { label: 'Black Forest Cake', url: '/images/cake-black-forest.jpg' },
-  { label: 'Butterscotch Crunch Cake', url: '/images/cake-butterscotch.jpg' },
-  { label: 'Fresh Pineapple Cake', url: '/images/cake-pineapple.jpg' },
-  { label: 'Red Velvet Heart Cake', url: '/images/cake-red-velvet.jpg' },
-  { label: 'Pastries & Cupcakes', url: '/images/pastries-assorted.jpg' },
-  { label: 'Celebration Gift Combo', url: '/images/celebration-combo.jpg' },
-  { label: 'Bakery Hero Cake', url: '/images/hero-bakery.jpg' },
+  { label: 'Chocolate Truffle Cake', url: 'images/cake-chocolate-truffle.jpg' },
+  { label: 'Black Forest Cake', url: 'images/cake-black-forest.jpg' },
+  { label: 'Butterscotch Crunch Cake', url: 'images/cake-butterscotch.jpg' },
+  { label: 'Fresh Pineapple Cake', url: 'images/cake-pineapple.jpg' },
+  { label: 'Red Velvet Heart Cake', url: 'images/cake-red-velvet.jpg' },
+  { label: 'Pastries & Cupcakes', url: 'images/pastries-assorted.jpg' },
+  { label: 'Celebration Gift Combo', url: 'images/celebration-combo.jpg' },
+  { label: 'Bakery Hero Cake', url: 'images/hero-bakery.jpg' },
 ];
 
 export const DEFAULT_SHOP_SETTINGS: ShopSettings = {
@@ -87,7 +87,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     category: 'Birthday Cakes',
     description:
       'Rich moist cocoa sponge layered with silky dark chocolate ganache and glossy truffle glaze. A crowd-favorite birthday centerpiece.',
-    image: '/images/cake-chocolate-truffle.jpg',
+    image: 'images/cake-chocolate-truffle.jpg',
     weights: [
       { id: 'w-250g', label: '250 g', value: 250, unit: 'g', price: 230, originalPrice: 260, serves: '2–3 guests' },
       { id: 'w-500g', label: '500 g', value: 500, unit: 'g', price: 420, originalPrice: 480, serves: '4–6 guests' },
@@ -114,7 +114,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     category: 'Birthday Cakes',
     description:
       'Fluffy chocolate sponge soaked with cherry syrup, whipped cream rosettes, dark chocolate flakes, and glazed red cherries.',
-    image: '/images/cake-black-forest.jpg',
+    image: 'images/cake-black-forest.jpg',
     weights: [
       { id: 'w-500g', label: '500 g', value: 500, unit: 'g', price: 360, originalPrice: 400, serves: '4–6 guests' },
       { id: 'w-1kg', label: '1 kg', value: 1, unit: 'kg', price: 680, originalPrice: 750, serves: '8–12 guests' },
@@ -140,7 +140,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     category: 'Birthday Cakes',
     description:
       'Golden caramel butterscotch cream layered over soft vanilla sponge, topped with homemade cashew praline crunch and caramel drizzle.',
-    image: '/images/cake-butterscotch.jpg',
+    image: 'images/cake-butterscotch.jpg',
     weights: [
       { id: 'w-500g', label: '500 g', value: 500, unit: 'g', price: 370, originalPrice: 410, serves: '4–6 guests' },
       { id: 'w-1kg', label: '1 kg', value: 1, unit: 'kg', price: 700, originalPrice: 780, serves: '8–12 guests' },
@@ -166,7 +166,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     category: 'Birthday Cakes',
     description:
       'Light, airy vanilla sponge layered with juicy golden pineapple chunks and airy fresh cream swirls — refreshing for every occasion.',
-    image: '/images/cake-pineapple.jpg',
+    image: 'images/cake-pineapple.jpg',
     weights: [
       { id: 'w-250g', label: '250 g', value: 250, unit: 'g', price: 190, serves: '2–3 guests' },
       { id: 'w-500g', label: '500 g', value: 500, unit: 'g', price: 340, originalPrice: 380, serves: '4–6 guests' },
@@ -192,7 +192,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     category: 'Signature Cakes',
     description:
       'Velvety crimson sponge frosted with signature tangy-sweet cream cheese icing in an elegant heart shape for anniversaries & surprises.',
-    image: '/images/cake-red-velvet.jpg',
+    image: 'images/cake-red-velvet.jpg',
     weights: [
       { id: 'w-500g', label: '500 g', value: 500, unit: 'g', price: 480, originalPrice: 540, serves: '4–6 guests' },
       { id: 'w-1kg', label: '1 kg', value: 1, unit: 'kg', price: 920, originalPrice: 1020, serves: '8–12 guests' },
@@ -218,7 +218,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     category: 'Pastries & Cupcakes',
     description:
       'Daily fresh cream pastries and soft frosted cupcakes — choose single slices or a party gift box of 4 or 6 assorted flavors.',
-    image: '/images/pastries-assorted.jpg',
+    image: 'images/pastries-assorted.jpg',
     weights: [
       { id: 'w-1pc', label: '1 pc', value: 1, unit: 'pc', price: 55, serves: '1 person' },
       { id: 'w-2pc', label: '2 pc', value: 2, unit: 'pc', price: 105, serves: '2 persons' },
@@ -244,7 +244,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     category: 'Celebration & Gifts',
     description:
       'Complete celebration essentials: Happy Birthday banner, golden magic candles, snow spray / party popper, knife & gift cookies.',
-    image: '/images/celebration-combo.jpg',
+    image: 'images/celebration-combo.jpg',
     weights: [
       { id: 'w-mini', label: '1 pack (Essential)', value: 1, unit: 'pack', price: 149, originalPrice: 180, serves: 'Candles + Banner + Popper' },
       { id: 'w-deluxe', label: '1 pack (Deluxe Gift)', value: 1, unit: 'pack', price: 299, originalPrice: 350, serves: 'Full Decor + Gift Box' },
@@ -268,7 +268,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     category: 'Dairy & Cold Drinks',
     description:
       'Shakti Bakers popular fresh dairy selection — thick creamy Dahi (Yogurt), chilled milk, party ice cream bricks & cold drinks.',
-    image: '/images/celebration-combo.jpg',
+    image: 'images/celebration-combo.jpg',
     weights: [
       { id: 'w-500g', label: '500 g', value: 500, unit: 'g', price: 65, serves: 'Fresh Yogurt / Dahi' },
       { id: 'w-1kg', label: '1 kg', value: 1, unit: 'kg', price: 120, serves: 'Family Pack Dahi' },

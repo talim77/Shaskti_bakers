@@ -19,8 +19,13 @@ function safeParse<T>(raw: string | null, fallback: T): T {
   }
 }
 
+function normalizeImagePath(img: string): string {
+  return img.startsWith('/images/') ? img.slice(1) : img;
+}
+
 export function loadProducts(): Product[] {
-  return safeParse<Product[]>(localStorage.getItem(KEYS.PRODUCTS), INITIAL_PRODUCTS);
+  const list = safeParse<Product[]>(localStorage.getItem(KEYS.PRODUCTS), INITIAL_PRODUCTS);
+  return list.map((p) => ({ ...p, image: normalizeImagePath(p.image) }));
 }
 
 export function saveProducts(products: Product[]): void {
@@ -45,7 +50,8 @@ export function saveCategories(categories: string[]): void {
 }
 
 export function loadCart(): CartItem[] {
-  return safeParse<CartItem[]>(localStorage.getItem(KEYS.CART), []);
+  const list = safeParse<CartItem[]>(localStorage.getItem(KEYS.CART), []);
+  return list.map((item) => ({ ...item, image: normalizeImagePath(item.image) }));
 }
 
 export function saveCart(cart: CartItem[]): void {
