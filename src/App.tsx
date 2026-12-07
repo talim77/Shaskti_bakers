@@ -305,7 +305,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFFBF5] text-[#2C1810]">
+    <div className="min-h-screen overflow-x-clip bg-[#FFFBF5] text-[#2C1810]">
       <Header
         settings={settings}
         cartCount={cartCount}

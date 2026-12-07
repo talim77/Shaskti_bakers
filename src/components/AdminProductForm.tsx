@@ -499,7 +499,7 @@ export function AdminProductForm({
                 ))}
             </div>
 
-            <div className="mt-2.5 flex gap-2">
+            <div className="mt-2.5 flex min-w-0 gap-2">
               <input
                 type="text"
                 value={newFlavorInput}
@@ -510,8 +510,8 @@ export function AdminProductForm({
                     addCustomFlavor();
                   }
                 }}
-                placeholder="Add custom flavor (e.g. Paan Masala, Lotus Biscoff)"
-                className="flex-1 rounded-xl border border-[#EADBC8] bg-[#FFFBF5] px-3 py-2 text-xs focus:border-[#C86D2D] focus:outline-none"
+                placeholder="Add custom flavor (e.g. Paan Masala)"
+                className="min-w-0 flex-1 rounded-xl border border-[#EADBC8] bg-[#FFFBF5] px-3 py-2 text-xs focus:border-[#C86D2D] focus:outline-none"
               />
               <button
                 type="button"
@@ -650,7 +650,7 @@ export function AdminProductForm({
                 alt="Preview"
                 className="h-20 w-20 shrink-0 rounded-2xl border border-[#EADBC8] object-cover"
               />
-              <div className="flex-1 space-y-2">
+              <div className="min-w-0 flex-1 space-y-2">
                 <input
                   type="text"
                   value={image}
