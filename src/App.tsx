@@ -83,9 +83,11 @@ export function App() {
   useEffect(() => {
     const openItemFromUrl = () => {
       const searchParams = new URLSearchParams(window.location.search);
-      const itemId = searchParams.get('item');
+      const itemId = searchParams.get('i') || searchParams.get('item');
       if (!itemId) return;
-      const found = products.find((p) => p.id === itemId);
+      const found = products.find(
+        (p) => p.id === itemId || p.id === `prod-${itemId}`
+      );
       if (found) {
         setIsAdminView(false);
         setSelectedProduct(found);
@@ -102,8 +104,9 @@ export function App() {
   const handleCloseProductModal = () => {
     setSelectedProduct(null);
     const searchParams = new URLSearchParams(window.location.search);
-    if (searchParams.has('item')) {
+    if (searchParams.has('i') || searchParams.has('item')) {
       const url = new URL(window.location.href);
+      url.searchParams.delete('i');
       url.searchParams.delete('item');
       window.history.replaceState({}, '', url.toString());
     }

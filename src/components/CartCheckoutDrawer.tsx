@@ -17,6 +17,7 @@ import { CartItem, OrderRecord, OrderType, ShopSettings } from '../types/bakery'
 import {
   buildOrderWhatsAppMessage,
   buildWhatsAppUrl,
+  buildWhatsAppWebUrl,
   formatINR,
   generateOrderId,
 } from '../utils/whatsapp';
@@ -32,11 +33,11 @@ interface CartCheckoutDrawerProps {
 }
 
 const TIME_SLOTS = [
-  'ASAP (1–2 hrs)',
-  'Morning (9 AM – 12 PM)',
-  'Afternoon (12 PM – 4 PM)',
-  'Evening (4 PM – 7 PM)',
-  'Night (7 PM – 9 PM)',
+  'ASAP (1-2 hrs)',
+  'Morning (9 AM - 12 PM)',
+  'Afternoon (12 PM - 4 PM)',
+  'Evening (4 PM - 7 PM)',
+  'Night (7 PM - 9 PM)',
 ];
 
 export function CartCheckoutDrawer({
@@ -59,6 +60,7 @@ export function CartCheckoutDrawer({
   const [bookedOrder, setBookedOrder] = useState<{
     order: OrderRecord;
     whatsappUrl: string;
+    whatsappWebUrl: string;
   } | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -134,9 +136,18 @@ export function CartCheckoutDrawer({
     };
 
     const whatsappUrl = buildWhatsAppUrl(settings.whatsappNumber, whatsappText);
+    const whatsappWebUrl = buildWhatsAppWebUrl(settings.whatsappNumber, whatsappText);
+
+    // Auto-copy message to clipboard as an instant fallback if desktop app drops prefilled text
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(whatsappText)
+        .then(() => setCopied(true))
+        .catch(() => {});
+    }
 
     onOrderBooked(newOrder);
-    setBookedOrder({ order: newOrder, whatsappUrl });
+    setBookedOrder({ order: newOrder, whatsappUrl, whatsappWebUrl });
 
     // Open WhatsApp chat with prefilled order text ready for the customer to press Send
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
@@ -204,16 +215,34 @@ export function CartCheckoutDrawer({
               </p>
             </div>
 
-            <a
-              href={bookedOrder.whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 text-sm font-extrabold text-white shadow-md transition hover:bg-emerald-700"
-            >
-              <MessageCircle className="h-5 w-5" />
-              <span>Open WhatsApp Chat &amp; Send Order</span>
-              <ExternalLink className="h-4 w-4" />
-            </a>
+            <div className="space-y-2">
+              <a
+                href={bookedOrder.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 text-sm font-extrabold text-white shadow-md transition hover:bg-emerald-700"
+              >
+                <MessageCircle className="h-5 w-5" />
+                <span>Open WhatsApp App &amp; Send</span>
+                <ExternalLink className="h-4 w-4" />
+              </a>
+
+              <a
+                href={bookedOrder.whatsappWebUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border-2 border-emerald-600 bg-white text-xs font-extrabold text-emerald-800 transition hover:bg-emerald-50"
+              >
+                <ExternalLink className="h-4 w-4" />
+                <span>Open in WhatsApp Web (PC Recommended)</span>
+              </a>
+
+              <p className="text-center text-[11px] font-medium text-[#6B4F3F]">
+                {copied
+                  ? 'Order text auto-copied! If WhatsApp App opens without text, use WhatsApp Web above or press Ctrl+V / Paste.'
+                  : 'If WhatsApp App opens without prefilled text on PC, use "Open in WhatsApp Web" or Copy Text below.'}
+              </p>
+            </div>
 
             <div className="rounded-2xl border border-[#EADBC8] bg-white p-3.5">
               <div className="flex items-center justify-between">

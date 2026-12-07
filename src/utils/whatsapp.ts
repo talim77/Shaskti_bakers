@@ -24,12 +24,20 @@ export function generateOrderId(): string {
   return `SB-${y}${m}${d}-${rand}`;
 }
 
+function encodeWhatsAppText(text: string): string {
+  return encodeURIComponent(text).replace(
+    /[!'()*]/g,
+    (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`
+  );
+}
+
 export function getProductShareUrl(productId: string): string {
+  const shortId = productId.startsWith('prod-') ? productId.slice(5) : productId;
   if (typeof window === 'undefined') {
-    return `?item=${encodeURIComponent(productId)}`;
+    return `?i=${encodeURIComponent(shortId)}`;
   }
   const url = new URL(window.location.href);
-  url.search = `?item=${encodeURIComponent(productId)}`;
+  url.search = `?i=${encodeURIComponent(shortId)}`;
   url.hash = '';
   return url.toString();
 }
@@ -69,70 +77,55 @@ export function buildOrderWhatsAppMessage(params: BuildWhatsAppOrderParams): str
         month: 'short',
         year: 'numeric',
       })
-    : 'Today / As Soon As Possible';
-
-  const bookedTime = new Date().toLocaleString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+    : 'Today';
 
   const lines: string[] = [
     `*NEW ORDER - ${settings.shopName.toUpperCase()}*`,
-    `*Order ID:* #${orderId}`,
-    `*Booked At:* ${bookedTime}`,
-    '',
-    `*Customer Details:*`,
-    `- *Name:* ${customerName.trim()}`,
-    `- *Mobile:* ${customerPhone.trim()}`,
-    `- *Order Type:* ${orderType === 'delivery' ? 'Home Delivery' : 'Self Pickup at Shop'}`,
-    `- *Preferred Date:* ${formattedDate}`,
-    `- *Time Slot:* ${deliverySlot || 'Anytime (7 AM - 9 PM)'}`,
+    `Order ID: #${orderId}`,
+    `Name: ${customerName.trim()} (${customerPhone.trim()})`,
+    `Type: ${orderType === 'delivery' ? 'Home Delivery' : 'Self Pickup'} | ${formattedDate} | ${deliverySlot || 'ASAP'}`,
   ];
 
   if (orderType === 'delivery' && address.trim()) {
-    lines.push(`- *Delivery Address:* ${address.trim()}`);
+    lines.push(`Address: ${address.trim()}`);
   }
 
-  lines.push('', `*Order Items (${items.reduce((sum, i) => sum + i.quantity, 0)}):*`);
+  lines.push('', `*Items (${items.reduce((sum, i) => sum + i.quantity, 0)}):*`);
 
   items.forEach((item, index) => {
     const lineTotal = item.unitPrice * item.quantity;
     const itemLink = getProductShareUrl(item.productId);
+    const details = [item.weightLabel, item.selectedFlavor, item.selectedEggOption]
+      .filter(Boolean)
+      .join(' | ');
     lines.push(`${index + 1}. *${item.productName}*`);
-    lines.push(`   - Weight / Pack: ${item.weightLabel}`);
-    if (item.selectedFlavor) {
-      lines.push(`   - Flavor / Variant: ${item.selectedFlavor}`);
-    }
-    lines.push(`   - Preference: ${item.selectedEggOption}`);
+    lines.push(`   ${details}`);
     if (item.cakeMessage.trim()) {
-      lines.push(`   - Cake Message: "${item.cakeMessage.trim()}"`);
+      lines.push(`   Message: "${item.cakeMessage.trim()}"`);
     }
-    lines.push(`   - Qty: ${item.quantity} x ${formatINR(item.unitPrice)} = *${formatINR(lineTotal)}*`);
-    lines.push(`   - Item Link: ${itemLink}`);
+    lines.push(`   Qty: ${item.quantity} x ${formatINR(item.unitPrice)} = *${formatINR(lineTotal)}*`);
+    lines.push(`   Link: ${itemLink}`);
   });
 
-  lines.push('', `*Bill Summary:*`);
-  lines.push(`- *Estimated Total:* ${formatINR(subtotal)}`);
+  lines.push('', `*Total: ${formatINR(subtotal)}*`);
 
   if (notes.trim()) {
-    lines.push(`- *Special Request:* ${notes.trim()}`);
+    lines.push(`Note: ${notes.trim()}`);
   }
 
-  lines.push(
-    '',
-    `*Shop:* ${settings.shopName}, ${settings.address}`,
-    `_Please confirm my order availability._`
-  );
+  lines.push('_Please confirm order availability._');
 
   return lines.join('\n');
 }
 
 export function buildWhatsAppUrl(phoneNumber: string, message: string): string {
   const cleanPhone = cleanWhatsAppDigits(phoneNumber);
-  return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+  return `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeWhatsAppText(message)}`;
+}
+
+export function buildWhatsAppWebUrl(phoneNumber: string, message: string): string {
+  const cleanPhone = cleanWhatsAppDigits(phoneNumber);
+  return `https://web.whatsapp.com/send?phone=${cleanPhone}&text=${encodeWhatsAppText(message)}`;
 }
 
 export function buildCustomCakeWhatsAppMessage(params: {
@@ -150,21 +143,14 @@ export function buildCustomCakeWhatsAppMessage(params: {
 }): string {
   const lines = [
     `*CUSTOM CAKE ENQUIRY - ${params.settings.shopName.toUpperCase()}*`,
+    `Customer: ${params.customerName || 'Customer'} (${params.customerPhone || 'No phone'})`,
+    `Date: ${params.neededDate || 'Flexible'}`,
     '',
-    `*Customer:* ${params.customerName || 'Customer'}`,
-    `*Phone:* ${params.customerPhone || 'Not provided'}`,
-    `*Needed Date:* ${params.neededDate || 'Flexible'}`,
-    '',
-    `*Cake Specifications:*`,
-    `- *Weight:* ${params.weightLabel}`,
-    `- *Flavor:* ${params.flavor}`,
-    `- *Type:* ${params.dietary}`,
-    `- *Occasion:* ${params.occasion}`,
-    `- *Shape / Theme:* ${params.shapeOrTheme}`,
-    params.cakeMessage ? `- *Message on Cake:* "${params.cakeMessage}"` : '',
-    params.extraNotes ? `- *Extra Details:* ${params.extraNotes}` : '',
-    '',
-    `_Please share price estimate & availability._`,
+    `Weight: ${params.weightLabel} | ${params.flavor} | ${params.dietary}`,
+    `Occasion: ${params.occasion} | Style: ${params.shapeOrTheme}`,
+    params.cakeMessage ? `Cake Message: "${params.cakeMessage}"` : '',
+    params.extraNotes ? `Details: ${params.extraNotes}` : '',
+    '_Please share price & availability._',
   ].filter(Boolean);
 
   return lines.join('\n');
@@ -173,13 +159,11 @@ export function buildCustomCakeWhatsAppMessage(params: {
 export function buildStatusUpdateWhatsAppUrl(order: OrderRecord, settings: ShopSettings): string {
   const text = [
     `Hello *${order.customerName}*,`,
-    `Update from *${settings.shopName}* for your Order *#${order.id}*:`,
-    `- *Current Status:* ${order.status}`,
-    `- *Order Total:* ${formatINR(order.subtotal)}`,
+    `Update from *${settings.shopName}* for Order *#${order.id}*:`,
+    `Status: *${order.status}* | Total: *${formatINR(order.subtotal)}*`,
     order.orderType === 'pickup'
-      ? `- *Pickup Address:* ${settings.address}`
-      : `- *Delivery Address:* ${order.address}`,
-    '',
+      ? `Pickup: ${settings.address}`
+      : `Delivery: ${order.address}`,
     `Thank you for choosing ${settings.shopName}!`,
   ].join('\n');
 
