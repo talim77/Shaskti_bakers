@@ -10,7 +10,7 @@ A mobile-first online bakery presentation, WhatsApp order booking experience, an
   - Slide-up Bottom Sheet Customizer to select exact weight, flavor, Eggless/With Egg preference, custom message on cake, and quantity.
   - Custom & Theme Cake enquiry modal for multi-tier, photo, or custom weight cakes.
 - **Pre-Filled WhatsApp Order Booking**:
-  - Multi-item Order Bag & Checkout supporting **Self Pickup** and **Home Delivery**, date & time slots, address, and special notes.
+  - Multi-item Order Bag & Checkout supporting **Self Pickup** (with **Home Delivery** marked as Coming Soon), date & time slots, and special notes.
   - Generates a structured WhatsApp order message (`Order ID`, customer details, itemized weights, flavors, cake messages, unit/line totals) and opens `https://wa.me/919839439045?text=...` so the customer simply taps **Send**.
   - Includes confirmation message preview and copy-to-clipboard fallback.
 - **Owner Admin Panel (`#admin`)**:

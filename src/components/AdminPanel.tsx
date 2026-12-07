@@ -656,6 +656,30 @@ export function AdminPanel({
               />
             </div>
 
+            <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-[#EADBC8] bg-[#FFFBF5] px-3.5 py-3">
+              <div>
+                <p className="text-xs font-extrabold text-[#2C1810]">
+                  Home Delivery Option
+                </p>
+                <p className="text-[11px] text-[#6B4F3F]">
+                  {draftSettings.homeDeliveryEnabled
+                    ? 'Active — Customers can choose Home Delivery or Self Pickup'
+                    : 'Paused — Shown as "Coming Soon" (Self Pickup Only)'}
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={Boolean(draftSettings.homeDeliveryEnabled)}
+                onChange={(e) =>
+                  setDraftSettings((s) => ({
+                    ...s,
+                    homeDeliveryEnabled: e.target.checked,
+                  }))
+                }
+                className="h-4 w-4 accent-[#C86D2D]"
+              />
+            </label>
+
             {settingsSavedMsg && (
               <div className="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">
                 {settingsSavedMsg}

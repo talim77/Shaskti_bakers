@@ -94,6 +94,7 @@ export interface ShopSettings {
   rating: number;
   reviewCount: number;
   deliveryNote: string;
+  homeDeliveryEnabled: boolean;
   adminPin: string;
 }
 

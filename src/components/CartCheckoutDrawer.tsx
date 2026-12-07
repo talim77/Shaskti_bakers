@@ -64,6 +64,9 @@ export function CartCheckoutDrawer({
 
   if (!open) return null;
 
+  const homeDeliveryEnabled = Boolean(settings.homeDeliveryEnabled);
+  const effectiveOrderType: OrderType = homeDeliveryEnabled ? orderType : 'pickup';
+
   const subtotal = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   const totalCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -93,7 +96,7 @@ export function CartCheckoutDrawer({
       setErrorMsg('Please enter a valid 10-digit mobile number.');
       return;
     }
-    if (orderType === 'delivery' && !address.trim()) {
+    if (effectiveOrderType === 'delivery' && !address.trim()) {
       setErrorMsg('Please enter your delivery address or nearby landmark.');
       return;
     }
@@ -103,7 +106,7 @@ export function CartCheckoutDrawer({
       orderId,
       customerName: cleanName,
       customerPhone: customerPhone.trim(),
-      orderType,
+      orderType: effectiveOrderType,
       deliveryDate,
       deliverySlot,
       address,
@@ -118,10 +121,11 @@ export function CartCheckoutDrawer({
       createdAt: new Date().toISOString(),
       customerName: cleanName,
       customerPhone: customerPhone.trim(),
-      orderType,
+      orderType: effectiveOrderType,
       deliveryDate,
       deliverySlot,
-      address: orderType === 'delivery' ? address.trim() : 'Self Pickup at Shakti Bakers',
+      address:
+        effectiveOrderType === 'delivery' ? address.trim() : 'Self Pickup at Shakti Bakers',
       notes: notes.trim(),
       items: [...cart],
       subtotal,
@@ -341,7 +345,7 @@ export function CartCheckoutDrawer({
                     type="button"
                     onClick={() => setOrderType('pickup')}
                     className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition ${
-                      orderType === 'pickup'
+                      effectiveOrderType === 'pickup'
                         ? 'border-[#2C1810] bg-[#2C1810] text-white'
                         : 'border-[#EADBC8] bg-[#FFFBF5] text-[#4A2C20]'
                     }`}
@@ -351,22 +355,41 @@ export function CartCheckoutDrawer({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setOrderType('delivery')}
-                    className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition ${
-                      orderType === 'delivery'
-                        ? 'border-[#2C1810] bg-[#2C1810] text-white'
-                        : 'border-[#EADBC8] bg-[#FFFBF5] text-[#4A2C20]'
+                    disabled={!homeDeliveryEnabled}
+                    onClick={() => {
+                      if (homeDeliveryEnabled) setOrderType('delivery');
+                    }}
+                    className={`relative flex flex-col items-center justify-center rounded-xl border py-2 text-xs font-bold transition ${
+                      !homeDeliveryEnabled
+                        ? 'cursor-not-allowed border-stone-200 bg-stone-100 text-stone-500'
+                        : effectiveOrderType === 'delivery'
+                          ? 'border-[#2C1810] bg-[#2C1810] text-white'
+                          : 'border-[#EADBC8] bg-[#FFFBF5] text-[#4A2C20]'
                     }`}
                   >
-                    <Truck className="h-3.5 w-3.5" />
-                    <span>Home Delivery</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Truck className="h-3.5 w-3.5" />
+                      <span>Home Delivery</span>
+                    </span>
+                    {!homeDeliveryEnabled && (
+                      <span className="mt-0.5 rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-amber-800">
+                        Coming Soon
+                      </span>
+                    )}
                   </button>
                 </div>
 
-                {orderType === 'pickup' && (
+                {effectiveOrderType === 'pickup' && (
                   <div className="flex items-start gap-2 rounded-xl bg-[#F7EFE5] p-2.5 text-[11px] text-[#5C4033]">
                     <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C86D2D]" />
-                    <span>Pickup from: {settings.address}</span>
+                    <span>
+                      <strong>Self Pickup Only:</strong> {settings.address}
+                      {!homeDeliveryEnabled && (
+                        <span className="mt-0.5 block text-[10px] font-semibold text-[#8C4A1C]">
+                          Home Delivery is Coming Soon — currently available for Self Pickup.
+                        </span>
+                      )}
+                    </span>
                   </div>
                 )}
 
@@ -399,7 +422,7 @@ export function CartCheckoutDrawer({
                   </div>
                 </div>
 
-                {orderType === 'delivery' && (
+                {effectiveOrderType === 'delivery' && (
                   <div>
                     <label className="text-[11px] font-bold text-[#2C1810]">
                       Delivery Address &amp; Landmark *

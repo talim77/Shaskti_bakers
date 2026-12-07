@@ -40,7 +40,8 @@ export const DEFAULT_SHOP_SETTINGS: ShopSettings = {
   rating: 4.9,
   reviewCount: 32,
   deliveryNote:
-    'Instant Shop Pickup • Local delivery available across Narayanpur, Kothi, Semri & Fazilnagar',
+    'Self Pickup Only at Shakti Bakers • Home Delivery Coming Soon',
+  homeDeliveryEnabled: false,
   adminPin: '1234',
 };
 

@@ -32,9 +32,16 @@ export function saveProducts(products: Product[]): void {
   localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(products));
 }
 
+const LEGACY_DELIVERY_NOTE =
+  'Instant Shop Pickup • Local delivery available across Narayanpur, Kothi, Semri & Fazilnagar';
+
 export function loadSettings(): ShopSettings {
   const parsed = safeParse<Partial<ShopSettings>>(localStorage.getItem(KEYS.SETTINGS), {});
-  return { ...DEFAULT_SHOP_SETTINGS, ...parsed };
+  const merged = { ...DEFAULT_SHOP_SETTINGS, ...parsed };
+  if (merged.deliveryNote === LEGACY_DELIVERY_NOTE) {
+    merged.deliveryNote = DEFAULT_SHOP_SETTINGS.deliveryNote;
+  }
+  return merged;
 }
 
 export function saveSettings(settings: ShopSettings): void {
