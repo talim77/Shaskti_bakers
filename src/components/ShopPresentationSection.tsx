@@ -11,7 +11,7 @@ export function ShopPresentationSection({ settings }: ShopPresentationSectionPro
   const mapEmbedUrl = `https://maps.google.com/maps?q=${settings.coordinates.lat},${settings.coordinates.lng}&z=16&output=embed`;
   const chatUrl = buildWhatsAppUrl(
     settings.whatsappNumber,
-    `Hello ${settings.shopName}! 🙏 I saw your website and want to know more about today's cakes.`
+    `Hello ${settings.shopName}! I saw your website and want to know more about today's cakes.`
   );
 
   return (

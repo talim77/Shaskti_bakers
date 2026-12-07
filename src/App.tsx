@@ -80,6 +80,35 @@ export function App() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
+  useEffect(() => {
+    const openItemFromUrl = () => {
+      const searchParams = new URLSearchParams(window.location.search);
+      const itemId = searchParams.get('item');
+      if (!itemId) return;
+      const found = products.find((p) => p.id === itemId);
+      if (found) {
+        setIsAdminView(false);
+        setSelectedProduct(found);
+      } else {
+        showToast('Item from link was not found in current menu.');
+      }
+    };
+
+    openItemFromUrl();
+    window.addEventListener('popstate', openItemFromUrl);
+    return () => window.removeEventListener('popstate', openItemFromUrl);
+  }, [products]);
+
+  const handleCloseProductModal = () => {
+    setSelectedProduct(null);
+    const searchParams = new URLSearchParams(window.location.search);
+    if (searchParams.has('item')) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('item');
+      window.history.replaceState({}, '', url.toString());
+    }
+  };
+
   const showToast = (msg: string) => {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(''), 2500);
@@ -506,7 +535,7 @@ export function App() {
       {/* Modals & Drawers */}
       <ProductSheetModal
         product={selectedProduct}
-        onClose={() => setSelectedProduct(null)}
+        onClose={handleCloseProductModal}
         onAddToCart={handleAddToCart}
       />
 

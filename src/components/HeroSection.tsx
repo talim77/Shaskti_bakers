@@ -15,7 +15,7 @@ export function HeroSection({
 }: HeroSectionProps) {
   const quickChatUrl = buildWhatsAppUrl(
     settings.whatsappNumber,
-    `Hello ${settings.shopName}! 🙏 I would like to enquire about cakes and bakery items.`
+    `Hello ${settings.shopName}! I would like to enquire about cakes and bakery items.`
   );
 
   return (
