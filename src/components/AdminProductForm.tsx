@@ -3,6 +3,7 @@ import { ImagePlus, Plus, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { CURATED_IMAGES } from '../data/initialData';
 import { DietaryOption, Product, WeightOption, WeightUnit } from '../types/bakery';
 import { compressImageFile } from '../utils/image';
+import { isValidImageUrl, sanitizeImageUrl } from '../utils/security';
 
 interface AdminProductFormProps {
   open: boolean;
@@ -203,6 +204,11 @@ export function AdminProductForm({
     }
 
     const finalCategory = customCategory.trim() || category;
+    const rawImage = image.trim() || CURATED_IMAGES[0].url;
+    if (!isValidImageUrl(rawImage)) {
+      setFormError('Please enter a valid https://, http://, images/ path, or uploaded photo.');
+      return;
+    }
 
     const product: Product = {
       id: editingProduct?.id ?? `prod-${Date.now()}`,
@@ -212,7 +218,7 @@ export function AdminProductForm({
       description:
         description.trim() ||
         `Freshly prepared ${name.trim()} available in custom weights and flavors at Shakti Bakers.`,
-      image: image.trim() || CURATED_IMAGES[0].url,
+      image: sanitizeImageUrl(rawImage, CURATED_IMAGES[0].url),
       weights: validWeights.map((w) => ({
         ...w,
         label: w.label.trim() || `${w.value} ${w.unit}`,
@@ -646,7 +652,7 @@ export function AdminProductForm({
 
             <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
               <img
-                src={image}
+                src={sanitizeImageUrl(image, CURATED_IMAGES[0].url)}
                 alt="Preview"
                 className="h-20 w-20 shrink-0 rounded-2xl border border-[#EADBC8] object-cover"
               />

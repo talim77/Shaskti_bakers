@@ -1,5 +1,6 @@
 import { Clock, Plus, Sparkles, Star } from 'lucide-react';
 import { Product } from '../types/bakery';
+import { sanitizeImageUrl } from '../utils/security';
 import { formatINR } from '../utils/whatsapp';
 
 interface ProductCardProps {
@@ -27,7 +28,7 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
         className="relative block aspect-[16/11] w-full overflow-hidden bg-[#F7EFE5] text-left sm:aspect-square"
       >
         <img
-          src={product.image}
+          src={sanitizeImageUrl(product.image)}
           alt={product.name}
           loading="lazy"
           className="h-full w-full object-cover transition duration-300 group-hover:scale-105"

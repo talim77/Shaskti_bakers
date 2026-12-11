@@ -1,5 +1,12 @@
 import { DEFAULT_CATEGORIES, DEFAULT_SHOP_SETTINGS, INITIAL_PRODUCTS } from '../data/initialData';
 import { CartItem, OrderRecord, Product, ShopSettings } from '../types/bakery';
+import {
+  createSignedSessionPayload,
+  sanitizeExternalUrl,
+  sanitizeImageUrl,
+  stripDangerousKeys,
+  verifySignedSessionPayload,
+} from './security';
 
 const KEYS = {
   PRODUCTS: 'shakti_bakers_products_v1',
@@ -13,14 +20,15 @@ const KEYS = {
 function safeParse<T>(raw: string | null, fallback: T): T {
   if (!raw) return fallback;
   try {
-    return JSON.parse(raw) as T;
+    return stripDangerousKeys(JSON.parse(raw) as T);
   } catch {
     return fallback;
   }
 }
 
 function normalizeImagePath(img: string): string {
-  return img.startsWith('/images/') ? img.slice(1) : img;
+  const normalized = img.startsWith('/images/') ? img.slice(1) : img;
+  return sanitizeImageUrl(normalized);
 }
 
 export function loadProducts(): Product[] {
@@ -29,23 +37,35 @@ export function loadProducts(): Product[] {
 }
 
 export function saveProducts(products: Product[]): void {
-  localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(products));
+  const sanitized = products.map((p) => ({ ...p, image: normalizeImagePath(p.image) }));
+  localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(sanitized));
 }
 
 const LEGACY_DELIVERY_NOTE =
   'Instant Shop Pickup • Local delivery available across Narayanpur, Kothi, Semri & Fazilnagar';
 
 export function loadSettings(): ShopSettings {
-  const parsed = safeParse<Partial<ShopSettings>>(localStorage.getItem(KEYS.SETTINGS), {});
+  const parsed = safeParse<Partial<ShopSettings> & { adminPin?: string }>(
+    localStorage.getItem(KEYS.SETTINGS),
+    {}
+  );
   const merged = { ...DEFAULT_SHOP_SETTINGS, ...parsed };
   if (merged.deliveryNote === LEGACY_DELIVERY_NOTE) {
     merged.deliveryNote = DEFAULT_SHOP_SETTINGS.deliveryNote;
   }
+  merged.mapsUrl = sanitizeExternalUrl(merged.mapsUrl, DEFAULT_SHOP_SETTINGS.mapsUrl);
   return merged;
 }
 
 export function saveSettings(settings: ShopSettings): void {
-  localStorage.setItem(KEYS.SETTINGS, JSON.stringify(settings));
+  const clean: ShopSettings & { adminPin?: string } = {
+    ...settings,
+    mapsUrl: sanitizeExternalUrl(settings.mapsUrl, DEFAULT_SHOP_SETTINGS.mapsUrl),
+  };
+  if (clean.adminPinHash) {
+    delete clean.adminPin;
+  }
+  localStorage.setItem(KEYS.SETTINGS, JSON.stringify(clean));
 }
 
 export function loadCategories(): string[] {
@@ -74,28 +94,34 @@ export function saveOrders(orders: OrderRecord[]): void {
 }
 
 export function loadAdminSession(): boolean {
-  return sessionStorage.getItem(KEYS.ADMIN_AUTH) === 'true';
+  return verifySignedSessionPayload(sessionStorage.getItem(KEYS.ADMIN_AUTH));
 }
 
 export function saveAdminSession(isAuthed: boolean): void {
   if (isAuthed) {
-    sessionStorage.setItem(KEYS.ADMIN_AUTH, 'true');
+    sessionStorage.setItem(KEYS.ADMIN_AUTH, createSignedSessionPayload());
   } else {
     sessionStorage.removeItem(KEYS.ADMIN_AUTH);
   }
 }
 
-export function resetCatalogToDefault(): {
+export function resetCatalogToDefault(currentSettings?: ShopSettings): {
   products: Product[];
   categories: string[];
   settings: ShopSettings;
 } {
+  const preservedSettings: ShopSettings = {
+    ...DEFAULT_SHOP_SETTINGS,
+    ...(currentSettings?.adminPinHash
+      ? { adminPinHash: currentSettings.adminPinHash, adminPinSalt: currentSettings.adminPinSalt }
+      : {}),
+  };
   saveProducts(INITIAL_PRODUCTS);
   saveCategories(DEFAULT_CATEGORIES);
-  saveSettings(DEFAULT_SHOP_SETTINGS);
+  saveSettings(preservedSettings);
   return {
     products: INITIAL_PRODUCTS,
     categories: DEFAULT_CATEGORIES,
-    settings: DEFAULT_SHOP_SETTINGS,
+    settings: preservedSettings,
   };
 }

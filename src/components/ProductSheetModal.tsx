@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Check, Clock, MessageSquareHeart, Minus, Plus, ShoppingBag, Sparkles, X } from 'lucide-react';
 import { CartItem, Product } from '../types/bakery';
+import { sanitizeImageUrl } from '../utils/security';
 import { formatINR } from '../utils/whatsapp';
 
 interface ProductSheetModalProps {
@@ -74,7 +75,7 @@ export function ProductSheetModal({ product, onClose, onAddToCart }: ProductShee
         {/* Top Hero Image */}
         <div className="relative h-48 w-full shrink-0 bg-[#F7EFE5] sm:h-56">
           <img
-            src={product.image}
+            src={sanitizeImageUrl(product.image)}
             alt={product.name}
             className="h-full w-full object-cover"
           />

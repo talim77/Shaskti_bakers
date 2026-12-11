@@ -95,7 +95,8 @@ export interface ShopSettings {
   reviewCount: number;
   deliveryNote: string;
   homeDeliveryEnabled: boolean;
-  adminPin: string;
+  adminPinHash?: string;
+  adminPinSalt?: string;
 }
 
 export interface ReviewItem {

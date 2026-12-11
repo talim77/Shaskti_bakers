@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { OrderRecord, OrderStatus, Product, ShopSettings } from '../types/bakery';
+import { sanitizeImageUrl } from '../utils/security';
 import {
   buildStatusUpdateWhatsAppUrl,
   cleanWhatsAppDigits,
@@ -35,7 +36,9 @@ interface AdminPanelProps {
   categories: string[];
   orders: OrderRecord[];
   settings: ShopSettings;
-  onAuthenticate: (pin: string) => boolean;
+  onAuthenticate: (pin: string) => Promise<{ ok: boolean; error?: string }>;
+  onSetupPin: (newPin: string) => Promise<{ ok: boolean; error?: string }>;
+  onChangePin: (currentPin: string, newPin: string) => Promise<{ ok: boolean; error?: string }>;
   onLogout: () => void;
   onSaveProduct: (product: Product, newCategory?: string) => void;
   onDeleteProduct: (productId: string) => void;
@@ -44,11 +47,7 @@ interface AdminPanelProps {
   onToggleFeatured: (productId: string) => void;
   onUpdateOrderStatus: (orderId: string, status: OrderStatus) => void;
   onSaveSettings: (settings: ShopSettings) => void;
-  onImportCatalog: (data: {
-    products?: Product[];
-    categories?: string[];
-    settings?: ShopSettings;
-  }) => void;
+  onImportCatalog: (data: unknown) => void;
   onResetDefault: () => void;
   onExitAdmin: () => void;
 }
@@ -71,6 +70,8 @@ export function AdminPanel({
   orders,
   settings,
   onAuthenticate,
+  onSetupPin,
+  onChangePin,
   onLogout,
   onSaveProduct,
   onDeleteProduct,
@@ -84,6 +85,7 @@ export function AdminPanel({
   onExitAdmin,
 }: AdminPanelProps) {
   const [pinInput, setPinInput] = useState('');
+  const [setupConfirmPin, setSetupConfirmPin] = useState('');
   const [showLoginPin, setShowLoginPin] = useState(false);
   const [pinError, setPinError] = useState('');
   const [activeTab, setActiveTab] = useState<AdminTab>('products');
@@ -93,7 +95,6 @@ export function AdminPanel({
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [draftSettings, setDraftSettings] = useState<ShopSettings>(settings);
   const [settingsSavedMsg, setSettingsSavedMsg] = useState('');
-  const [showSettingsPin, setShowSettingsPin] = useState(false);
 
   // Change PIN modal state
   const [pinModalOpen, setPinModalOpen] = useState(false);
@@ -109,17 +110,36 @@ export function AdminPanel({
   }, [settings]);
 
   if (!isAuthenticated) {
-    const handlePinSubmit = (e: React.FormEvent) => {
+    const legacyPin = (settings as ShopSettings & { adminPin?: string }).adminPin;
+    const needsPinSetup = !settings.adminPinHash && !legacyPin;
+
+    const handlePinSubmit = async (e: React.FormEvent) => {
       e.preventDefault();
-      if (onAuthenticate(pinInput.trim())) {
+      setPinError('');
+
+      if (needsPinSetup) {
+        if (pinInput.trim() !== setupConfirmPin.trim()) {
+          setPinError('PIN and Confirm PIN do not match.');
+          return;
+        }
+        const setupRes = await onSetupPin(pinInput.trim());
+        if (setupRes.ok) {
+          setPinInput('');
+          setSetupConfirmPin('');
+        } else {
+          setPinError(setupRes.error || 'Could not configure Owner PIN.');
+        }
+        return;
+      }
+
+      const authRes = await onAuthenticate(pinInput.trim());
+      if (authRes.ok) {
         setPinError('');
         setPinInput('');
       } else {
-        setPinError('Incorrect PIN. Please try again.');
+        setPinError(authRes.error || 'Incorrect PIN. Please try again.');
       }
     };
-
-    const isDefaultPinActive = settings.adminPin === '1234';
 
     return (
       <section className="mx-auto w-full max-w-md overflow-x-hidden px-4 py-10 pb-28 sm:py-12">
@@ -131,19 +151,26 @@ export function AdminPanel({
             {settings.shopName} Owner Admin
           </h1>
           <p className="mt-1 text-xs text-[#6B4F3F]">
-            Manage cakes, kg/gram pricing, flavors, stock &amp; WhatsApp settings
+            {needsPinSetup
+              ? 'Create a custom Owner PIN to secure this browser admin panel'
+              : 'Manage cakes, kg/gram pricing, flavors, stock & WhatsApp settings'}
           </p>
 
           <form onSubmit={handlePinSubmit} className="mt-5 space-y-3 text-left">
-            <label className="text-xs font-bold text-[#2C1810]">Enter Owner PIN</label>
+            <label className="text-xs font-bold text-[#2C1810]">
+              {needsPinSetup ? 'Create Owner PIN (4–12 characters)' : 'Enter Owner PIN'}
+            </label>
             <div className="relative">
               <KeyRound className="absolute left-3.5 top-3 h-4 w-4 text-[#8C6D5B]" />
               <input
                 type={showLoginPin ? 'text' : 'password'}
                 inputMode="numeric"
+                minLength={4}
+                maxLength={12}
+                required
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
-                placeholder="Enter Owner PIN"
+                placeholder={needsPinSetup ? 'Choose new Owner PIN' : 'Enter Owner PIN'}
                 className="w-full rounded-2xl border border-[#EADBC8] bg-[#FFFBF5] py-2.5 pl-10 pr-10 text-sm font-bold tracking-widest focus:border-[#C86D2D] focus:outline-none"
               />
               <button
@@ -156,24 +183,40 @@ export function AdminPanel({
               </button>
             </div>
 
+            {needsPinSetup && (
+              <div>
+                <label className="text-xs font-bold text-[#2C1810]">Confirm Owner PIN</label>
+                <input
+                  type={showLoginPin ? 'text' : 'password'}
+                  inputMode="numeric"
+                  minLength={4}
+                  maxLength={12}
+                  required
+                  value={setupConfirmPin}
+                  onChange={(e) => setSetupConfirmPin(e.target.value)}
+                  placeholder="Re-enter Owner PIN"
+                  className="mt-1 w-full rounded-2xl border border-[#EADBC8] bg-[#FFFBF5] px-3.5 py-2.5 text-sm font-bold tracking-widest focus:border-[#C86D2D] focus:outline-none"
+                />
+              </div>
+            )}
+
             {pinError && <p className="text-xs font-bold text-red-600">{pinError}</p>}
 
             <button
               type="submit"
               className="h-11 w-full rounded-2xl bg-[#2C1810] text-sm font-extrabold text-white shadow-sm transition hover:bg-[#C86D2D]"
             >
-              Unlock Owner Panel
+              {needsPinSetup ? 'Set Owner PIN & Unlock' : 'Unlock Owner Panel'}
             </button>
           </form>
 
           <div className="mt-4 rounded-2xl bg-[#F7EFE5] px-3 py-2.5 text-[11px] font-medium text-[#5C4033]">
-            {isDefaultPinActive ? (
-              <>
-                Default PIN: <strong className="text-[#2C1810]">1234</strong> — change anytime
-                using <strong>Change PIN</strong> after login.
-              </>
+            {needsPinSetup ? (
+              <span>
+                First-time setup: choose a strong private PIN (avoid simple codes like 1234).
+              </span>
             ) : (
-              <span>Custom Owner PIN is active. Enter your saved PIN to unlock.</span>
+              <span>Owner PIN is salted &amp; hashed locally in this browser.</span>
             )}
           </div>
 
@@ -204,7 +247,11 @@ export function AdminPanel({
   const outOfStockCount = products.length - inStockCount;
 
   const handleExportCatalog = () => {
-    const payload = JSON.stringify({ products, categories, settings }, null, 2);
+    const safeExportSettings = { ...settings } as Record<string, unknown>;
+    delete safeExportSettings.adminPin;
+    delete safeExportSettings.adminPinHash;
+    delete safeExportSettings.adminPinSalt;
+    const payload = JSON.stringify({ products, categories, settings: safeExportSettings }, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -224,8 +271,8 @@ export function AdminPanel({
         onImportCatalog(parsed);
         setSettingsSavedMsg('Catalog JSON imported successfully!');
         setTimeout(() => setSettingsSavedMsg(''), 3000);
-      } catch {
-        setSettingsSavedMsg('Invalid JSON file.');
+      } catch (err) {
+        setSettingsSavedMsg(err instanceof Error ? err.message : 'Invalid JSON file.');
       }
     };
     reader.readAsText(file);
@@ -233,13 +280,12 @@ export function AdminPanel({
 
   const handleSaveSettingsSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanPin = draftSettings.adminPin.trim();
-    if (cleanPin.length < 4) {
-      setSettingsSavedMsg('Owner Admin PIN must be at least 4 characters/digits.');
-      return;
-    }
-    onSaveSettings({ ...draftSettings, adminPin: cleanPin });
-    setSettingsSavedMsg('Shop, PIN & WhatsApp settings saved!');
+    onSaveSettings({
+      ...draftSettings,
+      adminPinHash: settings.adminPinHash,
+      adminPinSalt: settings.adminPinSalt,
+    });
+    setSettingsSavedMsg('Shop & WhatsApp settings saved!');
     setTimeout(() => setSettingsSavedMsg(''), 3000);
   };
 
@@ -252,18 +298,14 @@ export function AdminPanel({
     setPinModalOpen(true);
   };
 
-  const handleChangePinSubmit = (e: React.FormEvent) => {
+  const handleChangePinSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setPinChangeError('');
     setPinChangeSuccess('');
 
-    if (currentPinInput.trim() !== settings.adminPin) {
-      setPinChangeError('Current PIN does not match.');
-      return;
-    }
     const cleanNew = newPinInput.trim();
-    if (cleanNew.length < 4 || cleanNew.length > 8) {
-      setPinChangeError('New PIN must be 4 to 8 digits/characters.');
+    if (cleanNew.length < 4 || cleanNew.length > 12) {
+      setPinChangeError('New PIN must be 4 to 12 digits/characters.');
       return;
     }
     if (cleanNew !== confirmPinInput.trim()) {
@@ -271,9 +313,11 @@ export function AdminPanel({
       return;
     }
 
-    const updated = { ...settings, adminPin: cleanNew };
-    onSaveSettings(updated);
-    setDraftSettings(updated);
+    const res = await onChangePin(currentPinInput.trim(), cleanNew);
+    if (!res.ok) {
+      setPinChangeError(res.error || 'Could not update Owner PIN.');
+      return;
+    }
     setPinChangeSuccess('Owner PIN updated successfully!');
     setTimeout(() => {
       setPinModalOpen(false);
@@ -440,7 +484,7 @@ export function AdminPanel({
               >
                 <div className="flex min-w-0 gap-3">
                   <img
-                    src={product.image}
+                    src={sanitizeImageUrl(product.image)}
                     alt={product.name}
                     className="h-16 w-16 shrink-0 rounded-2xl object-cover sm:h-20 sm:w-20"
                   />
@@ -728,46 +772,16 @@ export function AdminPanel({
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="text-xs font-bold text-[#2C1810]">Opening Hours Label</label>
-                <input
-                  type="text"
-                  value={draftSettings.hoursSummary}
-                  onChange={(e) =>
-                    setDraftSettings((s) => ({ ...s, hoursSummary: e.target.value }))
-                  }
-                  className="mt-1 w-full rounded-xl border border-[#EADBC8] bg-[#FFFBF5] px-3 py-2.5 text-sm"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-bold text-[#2C1810]">
-                  Owner Admin PIN (min 4 digits)
-                </label>
-                <div className="relative mt-1">
-                  <input
-                    type={showSettingsPin ? 'text' : 'password'}
-                    inputMode="numeric"
-                    value={draftSettings.adminPin}
-                    onChange={(e) =>
-                      setDraftSettings((s) => ({ ...s, adminPin: e.target.value }))
-                    }
-                    className="w-full rounded-xl border border-[#EADBC8] bg-[#FFFBF5] px-3 py-2.5 pr-10 text-sm font-bold tracking-widest"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowSettingsPin((v) => !v)}
-                    aria-label={showSettingsPin ? 'Hide PIN' : 'Show PIN'}
-                    className="absolute right-2.5 top-2 rounded-lg p-1 text-[#8C6D5B]"
-                  >
-                    {showSettingsPin ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
-                  </button>
-                </div>
-              </div>
+            <div>
+              <label className="text-xs font-bold text-[#2C1810]">Opening Hours Label</label>
+              <input
+                type="text"
+                value={draftSettings.hoursSummary}
+                onChange={(e) =>
+                  setDraftSettings((s) => ({ ...s, hoursSummary: e.target.value }))
+                }
+                className="mt-1 w-full rounded-xl border border-[#EADBC8] bg-[#FFFBF5] px-3 py-2.5 text-sm"
+              />
             </div>
 
             <div>
@@ -913,14 +927,14 @@ export function AdminPanel({
 
               <div>
                 <label className="text-xs font-bold text-[#2C1810]">
-                  New PIN (4–8 digits) *
+                  New PIN (4–12 characters) *
                 </label>
                 <input
                   type={showModalPins ? 'text' : 'password'}
                   inputMode="numeric"
                   required
                   minLength={4}
-                  maxLength={8}
+                  maxLength={12}
                   value={newPinInput}
                   onChange={(e) => setNewPinInput(e.target.value)}
                   placeholder="Enter new PIN"
@@ -935,7 +949,7 @@ export function AdminPanel({
                   inputMode="numeric"
                   required
                   minLength={4}
-                  maxLength={8}
+                  maxLength={12}
                   value={confirmPinInput}
                   onChange={(e) => setConfirmPinInput(e.target.value)}
                   placeholder="Re-enter new PIN"

@@ -1,5 +1,6 @@
 import { Clock, MapPin, Phone, Sparkles, Star, MessageCircle } from 'lucide-react';
 import { ShopSettings } from '../types/bakery';
+import { sanitizeExternalUrl, sanitizeTelHref } from '../utils/security';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 
 interface HeroSectionProps {
@@ -17,6 +18,8 @@ export function HeroSection({
     settings.whatsappNumber,
     `Hello ${settings.shopName}! I would like to enquire about cakes and bakery items.`
   );
+  const safeMapsUrl = sanitizeExternalUrl(settings.mapsUrl);
+  const safeTelHref = sanitizeTelHref(settings.whatsappNumber);
 
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-[#F7EFE5] via-[#FFFBF5] to-[#FFFBF5] px-3.5 pb-6 pt-4 sm:px-6 sm:pb-10 sm:pt-8">
@@ -34,7 +37,7 @@ export function HeroSection({
 
               {/* Top Floating Rating Pill */}
               <a
-                href={settings.mapsUrl}
+                href={safeMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-[#2C1810] shadow-md backdrop-blur-sm transition hover:bg-white"
@@ -116,7 +119,7 @@ export function HeroSection({
               </div>
 
               <a
-                href={`tel:${settings.whatsappNumber}`}
+                href={safeTelHref}
                 className="flex items-center gap-2 rounded-xl transition hover:text-[#C86D2D]"
               >
                 <Phone className="h-4 w-4 shrink-0 text-[#C86D2D]" />
@@ -141,7 +144,7 @@ export function HeroSection({
             </div>
 
             <a
-              href={settings.mapsUrl}
+              href={safeMapsUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-2.5 inline-flex items-start gap-1.5 text-xs text-[#6B4F3F] hover:text-[#C86D2D]"

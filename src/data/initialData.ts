@@ -42,7 +42,6 @@ export const DEFAULT_SHOP_SETTINGS: ShopSettings = {
   deliveryNote:
     'Self Pickup Only at Shakti Bakers • Home Delivery Coming Soon',
   homeDeliveryEnabled: false,
-  adminPin: '1234',
 };
 
 export const MAPS_REVIEWS: ReviewItem[] = [

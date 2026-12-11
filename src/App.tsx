@@ -11,6 +11,16 @@ import { ProductSheetModal } from './components/ProductSheetModal';
 import { ShopPresentationSection } from './components/ShopPresentationSection';
 import { CartItem, OrderRecord, OrderStatus, Product, ShopSettings } from './types/bakery';
 import {
+  clearFailedLoginAttempts,
+  getLoginLockoutRemainingMs,
+  hashPin,
+  recordFailedLoginAttempt,
+  sanitizeImportedCatalog,
+  sanitizeImageUrl,
+  timingSafeEqual,
+  verifyPinHash,
+} from './utils/security';
+import {
   loadAdminSession,
   loadCart,
   loadCategories,
@@ -216,13 +226,110 @@ export function App() {
   };
 
   // Admin handlers
-  const handleAuthenticate = (pin: string) => {
-    if (pin === settings.adminPin) {
+  const handleAuthenticate = async (pin: string): Promise<{ ok: boolean; error?: string }> => {
+    const lockoutMs = getLoginLockoutRemainingMs();
+    if (lockoutMs > 0) {
+      return {
+        ok: false,
+        error: `Too many failed attempts. Try again in ${Math.ceil(lockoutMs / 1000)}s.`,
+      };
+    }
+
+    const cleanPin = pin.trim();
+    if (!cleanPin) {
+      return { ok: false, error: 'Please enter your Owner PIN.' };
+    }
+
+    const legacyPin = (settings as ShopSettings & { adminPin?: string }).adminPin;
+    let verified = false;
+
+    if (settings.adminPinHash && settings.adminPinSalt) {
+      verified = await verifyPinHash(cleanPin, settings.adminPinHash, settings.adminPinSalt);
+    } else if (typeof legacyPin === 'string' && legacyPin.length > 0) {
+      verified = timingSafeEqual(cleanPin, legacyPin.trim());
+      if (verified) {
+        const { hash, salt } = await hashPin(cleanPin);
+        setSettings((prev) => {
+          const next: ShopSettings & { adminPin?: string } = {
+            ...prev,
+            adminPinHash: hash,
+            adminPinSalt: salt,
+          };
+          delete next.adminPin;
+          return next;
+        });
+      }
+    }
+
+    if (verified) {
+      clearFailedLoginAttempts();
       setIsAdminAuthed(true);
       saveAdminSession(true);
-      return true;
+      return { ok: true };
     }
-    return false;
+
+    const lockResult = recordFailedLoginAttempt();
+    if (lockResult.locked) {
+      return {
+        ok: false,
+        error: `Too many incorrect attempts. Locked for ${lockResult.remainingSeconds}s.`,
+      };
+    }
+    return {
+      ok: false,
+      error: `Incorrect PIN (${lockResult.attemptsLeft} attempt${lockResult.attemptsLeft === 1 ? '' : 's'} remaining).`,
+    };
+  };
+
+  const handleSetupPin = async (newPin: string): Promise<{ ok: boolean; error?: string }> => {
+    const legacyPin = (settings as ShopSettings & { adminPin?: string }).adminPin;
+    if (settings.adminPinHash || legacyPin) {
+      return { ok: false, error: 'Owner PIN is already configured.' };
+    }
+    const cleanPin = newPin.trim();
+    if (cleanPin.length < 4 || cleanPin.length > 12) {
+      return { ok: false, error: 'Owner PIN must be 4 to 12 characters/digits.' };
+    }
+    const { hash, salt } = await hashPin(cleanPin);
+    setSettings((prev) => ({
+      ...prev,
+      adminPinHash: hash,
+      adminPinSalt: salt,
+    }));
+    clearFailedLoginAttempts();
+    setIsAdminAuthed(true);
+    saveAdminSession(true);
+    return { ok: true };
+  };
+
+  const handleChangePin = async (
+    currentPin: string,
+    newPin: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const cleanCurrent = currentPin.trim();
+    const cleanNew = newPin.trim();
+
+    if (settings.adminPinHash && settings.adminPinSalt) {
+      const valid = await verifyPinHash(cleanCurrent, settings.adminPinHash, settings.adminPinSalt);
+      if (!valid) {
+        return { ok: false, error: 'Current PIN does not match.' };
+      }
+    }
+    if (cleanNew.length < 4 || cleanNew.length > 12) {
+      return { ok: false, error: 'New PIN must be 4 to 12 digits/characters.' };
+    }
+
+    const { hash, salt } = await hashPin(cleanNew);
+    setSettings((prev) => {
+      const next: ShopSettings & { adminPin?: string } = {
+        ...prev,
+        adminPinHash: hash,
+        adminPinSalt: salt,
+      };
+      delete next.adminPin;
+      return next;
+    });
+    return { ok: true };
   };
 
   const handleLogoutAdmin = () => {
@@ -231,17 +338,21 @@ export function App() {
   };
 
   const handleSaveProduct = (product: Product, newCategory?: string) => {
+    const safeProduct: Product = {
+      ...product,
+      image: sanitizeImageUrl(product.image),
+    };
     if (newCategory && !categories.includes(newCategory)) {
       setCategories((prev) => [...prev, newCategory]);
     }
     setProducts((prev) => {
-      const exists = prev.some((p) => p.id === product.id);
+      const exists = prev.some((p) => p.id === safeProduct.id);
       if (exists) {
-        return prev.map((p) => (p.id === product.id ? product : p));
+        return prev.map((p) => (p.id === safeProduct.id ? safeProduct : p));
       }
-      return [product, ...prev];
+      return [safeProduct, ...prev];
     });
-    showToast(`Saved "${product.name}" to storefront!`);
+    showToast(`Saved "${safeProduct.name}" to storefront!`);
   };
 
   const handleDeleteProduct = (productId: string) => {
@@ -278,18 +389,22 @@ export function App() {
     );
   };
 
-  const handleImportCatalog = (data: {
-    products?: Product[];
-    categories?: string[];
-    settings?: ShopSettings;
-  }) => {
-    if (Array.isArray(data.products)) setProducts(data.products);
-    if (Array.isArray(data.categories)) setCategories(data.categories);
-    if (data.settings) setSettings(data.settings);
+  const handleImportCatalog = (data: unknown) => {
+    const sanitized = sanitizeImportedCatalog(data);
+    if (Array.isArray(sanitized.products)) setProducts(sanitized.products);
+    if (Array.isArray(sanitized.categories)) setCategories(sanitized.categories);
+    if (sanitized.settings) {
+      setSettings((prev) => ({
+        ...prev,
+        ...sanitized.settings,
+        adminPinHash: prev.adminPinHash,
+        adminPinSalt: prev.adminPinSalt,
+      }));
+    }
   };
 
   const handleResetDefault = () => {
-    const defaults = resetCatalogToDefault();
+    const defaults = resetCatalogToDefault(settings);
     setProducts(defaults.products);
     setCategories(defaults.categories);
     setSettings(defaults.settings);
@@ -350,6 +465,8 @@ export function App() {
           orders={orders}
           settings={settings}
           onAuthenticate={handleAuthenticate}
+          onSetupPin={handleSetupPin}
+          onChangePin={handleChangePin}
           onLogout={handleLogoutAdmin}
           onSaveProduct={handleSaveProduct}
           onDeleteProduct={handleDeleteProduct}

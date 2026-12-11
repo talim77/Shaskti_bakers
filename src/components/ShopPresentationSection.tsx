@@ -1,6 +1,7 @@
 import { Clock, ExternalLink, MapPin, MessageCircle, Phone, Star } from 'lucide-react';
 import { MAPS_REVIEWS } from '../data/initialData';
 import { ShopSettings } from '../types/bakery';
+import { sanitizeExternalUrl } from '../utils/security';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
 
 interface ShopPresentationSectionProps {
@@ -8,7 +9,8 @@ interface ShopPresentationSectionProps {
 }
 
 export function ShopPresentationSection({ settings }: ShopPresentationSectionProps) {
-  const mapEmbedUrl = `https://maps.google.com/maps?q=${settings.coordinates.lat},${settings.coordinates.lng}&z=16&output=embed`;
+  const mapEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(String(settings.coordinates.lat))},${encodeURIComponent(String(settings.coordinates.lng))}&z=16&output=embed`;
+  const safeMapsUrl = sanitizeExternalUrl(settings.mapsUrl);
   const chatUrl = buildWhatsAppUrl(
     settings.whatsappNumber,
     `Hello ${settings.shopName}! I saw your website and want to know more about today's cakes.`
@@ -34,7 +36,7 @@ export function ShopPresentationSection({ settings }: ShopPresentationSectionPro
             </p>
           </div>
           <a
-            href={settings.mapsUrl}
+            href={safeMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 self-start rounded-2xl border border-[#EADBC8] bg-white px-4 py-2.5 text-xs font-bold text-[#2C1810] shadow-xs transition hover:border-[#C86D2D]"
@@ -101,7 +103,7 @@ export function ShopPresentationSection({ settings }: ShopPresentationSectionPro
             {/* Action Buttons */}
             <div className="mt-6 grid grid-cols-2 gap-2.5">
               <a
-                href={settings.mapsUrl}
+                href={safeMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex h-11 items-center justify-center gap-1.5 rounded-2xl bg-[#2C1810] px-3 text-xs font-bold text-white transition hover:bg-[#4A2C20]"
